@@ -41,6 +41,8 @@ jobs:
     if: github.repository != 'ScilifelabDataCentre/dds_cli'
     name: PyInstaller ${{ matrix.TARGET }}
     runs-on: ${{ matrix.os }}
+    # Empty for all entries except Rocky; the job then runs directly on the runner.
+    container: ${{ matrix.container }}
     strategy:
       fail-fast: false
       matrix:
@@ -82,8 +84,26 @@ jobs:
               pyinstaller -F -c -n dds_cli_ubuntu-latest_x86_64 -i resources/scilifelab.icns
               --exclude-module=tests --paths . --target-arch x86_64 --log-level INFO .github/scripts/fork_entrypoint.py
             OUT_FILE_NAME: dds_cli_ubuntu-latest_x86_64
+          # Fork-only: built inside Rocky Linux 9 so the binary links against
+          # glibc 2.34 (same on all 9.x minors) and runs on RHEL/Rocky 9.
+          - os: ubuntu-latest
+            container: rockylinux/rockylinux:9
+            TARGET: Rocky9_x86_64
+            CMD_BUILD: >
+              pyinstaller -F -c -n dds_cli_rocky9_x86_64 -i resources/scilifelab.icns
+              --exclude-module=tests --paths . --target-arch x86_64 --log-level INFO .github/scripts/fork_entrypoint.py
+            OUT_FILE_NAME: dds_cli_rocky9_x86_64
 
     steps:
+      # Rocky container: install Python 3.12 from the distro (setup-python's
+      # builds target Ubuntu) and put a venv first on PATH for later steps.
+      - name: Set up Python 3.12 (Rocky container)
+        if: matrix.container != ''
+        run: |
+          dnf install -y python3.12 python3.12-pip binutils git
+          python3.12 -m venv /opt/venv
+          echo "/opt/venv/bin" >> "${GITHUB_PATH}"
+
       - uses: actions/checkout@v4
 
       - name: Configure endpoint patch env (inputs or repo Variables)
@@ -110,6 +130,7 @@ jobs:
         run: python3 .github/scripts/patch_fork_endpoints.py
 
       - uses: actions/setup-python@v5
+        if: matrix.container == ''
         with:
           python-version: "3.12"
 
