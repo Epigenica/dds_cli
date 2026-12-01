@@ -147,7 +147,7 @@ if len(sys.argv) == 1 or (len(sys.argv) > 1 and sys.argv[1] != "motd"):
 )
 @click.pass_context
 def dds_main(click_ctx, verbose, force_no_log, log_file, no_prompt, token_path):
-    """SciLifeLab Data Delivery System (DDS) command line interface.
+    """Epigenica Data Delivery System (DDS) command line interface.
 
     Access token is saved in a .dds_cli_token file in the home directory.
 
