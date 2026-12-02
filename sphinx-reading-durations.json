@@ -1,0 +1,16 @@
+{
+    "auth": 1.071,
+    "changelog": 0.073,
+    "data": 0.026,
+    "examples": 0.055,
+    "index": 0.024,
+    "installation_epigenica": 0.011,
+    "ls": 0.01,
+    "main": 0.009,
+    "motd": 0.009,
+    "password": 0.009,
+    "project": 0.043,
+    "testing": 0.013,
+    "unit": 0.005,
+    "user": 0.022
+}
