@@ -84,10 +84,12 @@ jobs:
               pyinstaller -F -c -n dds_cli_ubuntu-latest_x86_64 -i resources/scilifelab.icns
               --exclude-module=tests --paths . --target-arch x86_64 --log-level INFO .github/scripts/fork_entrypoint.py
             OUT_FILE_NAME: dds_cli_ubuntu-latest_x86_64
-          # Fork-only: built inside Rocky Linux 9 so the binary links against
-          # glibc 2.34 (same on all 9.x minors) and runs on RHEL/Rocky 9.
+          # Fork-only: built inside Rocky Linux 9.6 so the binary runs on 9.6+.
+          # Not ":9": later 9.x minors ship a libgcc_s.so.1 that needs the
+          # backported GLIBC_2.35 symbol _dl_find_object, which 9.6 lacks, and
+          # PyInstaller bundles that libgcc_s into the binary.
           - os: ubuntu-latest
-            container: rockylinux/rockylinux:9
+            container: rockylinux/rockylinux:9.6
             TARGET: Rocky9_x86_64
             CMD_BUILD: >
               pyinstaller -F -c -n dds_cli_rocky9_x86_64 -i resources/scilifelab.icns
@@ -100,9 +102,21 @@ jobs:
       - name: Set up Python 3.12 (Rocky container)
         if: matrix.container != ''
         run: |
+          set -euo pipefail
+          # The image's repos point at the latest 9.x; pin them to the 9.6
+          # vault so dnf cannot pull in newer glibc/libgcc packages.
+          sed -i \
+            -e 's|^mirrorlist=|#mirrorlist=|' \
+            -e 's|^#baseurl=http://dl.rockylinux.org/$contentdir/$releasever|baseurl=https://dl.rockylinux.org/vault/rocky/9.6|' \
+            /etc/yum.repos.d/rocky*.repo
           # tar is needed by actions/checkout and upload-artifact; git lets
           # checkout create a real repo instead of downloading a tarball.
           dnf install -y python3.12 python3.12-pip binutils git tar
+          # Guard: the libgcc_s PyInstaller will bundle must not need GLIBC_2.35.
+          if objdump -T /lib64/libgcc_s.so.1 | grep -q 'GLIBC_2\.35'; then
+            echo "::error::/lib64/libgcc_s.so.1 requires GLIBC_2.35; binary would not run on Rocky 9.6."
+            exit 1
+          fi
           python3.12 -m venv /opt/venv
           # Set the full PATH: GITHUB_PATH in container jobs can drop the
           # system dirs when the image does not declare PATH itself.
