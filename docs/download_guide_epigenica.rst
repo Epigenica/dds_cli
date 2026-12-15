@@ -128,20 +128,20 @@ Run the lines one by one. Each line downloads one folder into its own local fold
 3. If a download fails
 ======================
 
-1. Delete the local folder of **that line only**, e.g.
+1. Delete the local folder for **the failed upload only**, e.g.
    ``rm -rf /path/to/local_folder``, for example:
    
    if the following download command fails:
 
    .. code-block:: bash
-    
-      dds data get -p <DDS_PROJECT_ID> -s <project_name>/results/minute_output/bigwig --verify-checksum -d /path/to/bigwig/
+
+      dds data get -p <DDS_PROJECT_ID> -s <project_name>/results/minute_output/bigwig --verify-checksum -d /path/to/bigwig
    
    then delete the folder:
    
    .. code-block:: bash
    
-      rm -rf /path/to/bigwig/
+      rm -rf /path/to/bigwig
       
    The folder given with ``-d`` must not exist before a download starts.
 2. Free up disk space if that was the problem.
